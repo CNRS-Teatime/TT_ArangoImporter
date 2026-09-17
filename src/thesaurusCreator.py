@@ -294,7 +294,7 @@ def create_thesaurus_relations(parsed_thesaurus : dict, thesaurus_name : str, we
     relations_list : list = []
 
     for entry in parsed_thesaurus:
-        to_key : str = thesaurus_name + '/' +  entry.split("/")[-1] # Each entry defines the incoming relations, so we have the same _from key
+        from_key : str = thesaurus_name + '/' +  entry.split("/")[-1] # Each entry defines the incoming relations, so we have the same _from key
 
         # We will create a relation for each entry in the broader, narrower, related, closematch and exactmatch list
         # TODO : demander a violette pour les relations specifiques du TH56
@@ -311,22 +311,22 @@ def create_thesaurus_relations(parsed_thesaurus : dict, thesaurus_name : str, we
         if broader in parsed_thesaurus[entry]:
             for relation in parsed_thesaurus[entry][broader]:
                 relations_list.append({
-                    "_from" : thesaurus_name + '/' + relation["value"].split("/")[-1],
-                    "_to" : to_key,
+                    "_from" : from_key,
+                    "_to" : thesaurus_name + '/' + relation["value"].split("/")[-1],
                     "type" : "broader",
                     "weight" : weights['broader']
                 })
         elif "http://www.w3.org/2004/02/skos/core#inScheme" in parsed_thesaurus[entry]:
             relations_list.append({
                 "_from": thesaurus_name + '/ndp' + thesaurus_name,
-                "_to": to_key,
-                "type": "broader",
+                "_to": from_key,
+                "type": "narrower",
                 "weight": weights['inScheme']
             })
             relations_list.append({
-                "_from": to_key,
+                "_from": from_key,
                 "_to": thesaurus_name + '/ndp' + thesaurus_name,
-                "type": "narrower",
+                "type": "broader",
                 "weight": weights['inScheme']
             })
 
@@ -334,8 +334,8 @@ def create_thesaurus_relations(parsed_thesaurus : dict, thesaurus_name : str, we
         if narrower in parsed_thesaurus[entry]:
             for relation in parsed_thesaurus[entry][narrower]:
                 relations_list.append({
-                    "_from" : thesaurus_name + '/' + relation["value"].split("/")[-1],
-                    "_to" : to_key,
+                    "_from" : from_key,
+                    "_to" : thesaurus_name + '/' + relation["value"].split("/")[-1],
                     "type" : "narrower",
                     "weight" : weights['narrower']
                 })
@@ -343,8 +343,8 @@ def create_thesaurus_relations(parsed_thesaurus : dict, thesaurus_name : str, we
         if related in parsed_thesaurus[entry]:
             for relation in parsed_thesaurus[entry][related]:
                 relations_list.append({
-                    "_from" : thesaurus_name + '/' + relation["value"].split("/")[-1],
-                    "_to" : to_key,
+                    "_from" : from_key,
+                    "_to" : thesaurus_name + '/' + relation["value"].split("/")[-1],
                     "type" : "related",
                     "weight" : weights['related']
                 })
@@ -352,8 +352,8 @@ def create_thesaurus_relations(parsed_thesaurus : dict, thesaurus_name : str, we
         if exact_match in parsed_thesaurus[entry]:
             for relation in parsed_thesaurus[entry][exact_match]:
                 relations_list.append({
-                    "_from" : thesaurus_name + '/' + relation["value"].split("/")[-1],
-                    "_to" : to_key,
+                    "_from" : from_key,
+                    "_to" : thesaurus_name + '/' + relation["value"].split("/")[-1],
                     "type" : "exactMatch",
                     "weight" : weights['exactMatch']
                 })
@@ -361,8 +361,8 @@ def create_thesaurus_relations(parsed_thesaurus : dict, thesaurus_name : str, we
         if close_match in parsed_thesaurus[entry]:
             for relation in parsed_thesaurus[entry][close_match]:
                 relations_list.append({
-                    "_from" : thesaurus_name + '/' + relation["value"].split("/")[-1],
-                    "_to" : to_key,
+                    "_from" : from_key,
+                    "_to" : thesaurus_name + '/' + relation["value"].split("/")[-1],
                     "type" : "closeMatch",
                     "weight" : weights['closeMatch']
                 })
