@@ -1,6 +1,6 @@
 import os
 from dotenv import load_dotenv
-import thesaurusCreator, thesaurusCleaner, graphCreator, dumpImporter, POPImporter
+import thesaurusCreator, thesaurusCleaner, graphCreator, dumpImporter, POPImporter, aioli_cleaner
 
 def main():
     load_dotenv()
@@ -18,6 +18,7 @@ def main():
         graphCreator.create_graph_from_config(os.getenv("GRAPH_CONFIG"))
 
     if "CLEANUP" in os.environ:
+        aioli_cleaner.cleanup_aioli(os.getenv("DB_ADDRESS"), os.getenv("DB_NAME"), os.getenv("DB_USER"), os.getenv("DB_PASSWORD"))
         thesaurusCleaner.cleanup_database(os.getenv("DB_ADDRESS"), os.getenv("DB_NAME"), os.getenv("DB_USER"), os.getenv("DB_PASSWORD"))
 
     if "COLL_TO_ADD_WEIGHTS_TO" in os.environ:
