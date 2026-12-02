@@ -22,7 +22,8 @@ def main():
         thesaurusCleaner.cleanup_database(os.getenv("DB_ADDRESS"), os.getenv("DB_NAME"), os.getenv("DB_USER"), os.getenv("DB_PASSWORD"))
 
     if "COLL_TO_ADD_WEIGHTS_TO" in os.environ:
-        thesaurusCreator.add_weights_with_args(os.getenv("DB_ADDRESS"), os.getenv("DB_NAME"), os.getenv("DB_USER"), os.getenv("DB_PASSWORD"), os.getenv("COLL_TO_ADD_WEIGHTS_TO"))
+        for name in os.getenv("COLL_TO_ADD_WEIGHTS_TO").split(","):
+            thesaurusCreator.add_weights_with_args(os.getenv("DB_ADDRESS"), os.getenv("DB_NAME"), os.getenv("DB_USER"), os.getenv("DB_PASSWORD"), name)
 
 
 if __name__ == "__main__":

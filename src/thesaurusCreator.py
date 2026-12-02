@@ -199,25 +199,6 @@ def create_thesaurus_dict(parsed_thesaurus : dict, thesaurus_name : str) -> list
     """
     thesaurus : list = []
 
-    #Appending the root node which is implied but not present in the data
-    thesaurus.append({
-            "_key": 'ndp' + thesaurus_name,
-            "labels": [{
-                "value" : thesaurus_name,
-                "lang" : "fr"
-            }],
-            "type": "Scheme",
-            "created": None,
-            "modified": None,
-            "description": None,
-            "ark": None,
-            "name": thesaurus_name,
-            "note": "Root node of this thesaurus",
-            "definition": None,
-        })
-
-    print(thesaurus)
-
     for entry in parsed_thesaurus:
         # Here we prepare the schema for each annotation
         # Comments next to key value pairs are the URI's associated with them in the original data
@@ -250,10 +231,10 @@ def create_thesaurus_dict(parsed_thesaurus : dict, thesaurus_name : str) -> list
                 pass
             except IndexError:  # Otherwise we skip the entry
                 print(parsed_thesaurus[entry]["http://www.w3.org/1999/02/22-rdf-syntax-ns#type"][0]["value"])
-                continue
+                break
 
-        if annotation["type"] != "Concept":  # We only want to get concepts
-            continue
+        if annotation["type"] != "Concept" and annotation["type"] != "ConceptScheme":  # We only want to get concepts
+            break
 
         if "http://purl.org/dc/terms/created" in parsed_thesaurus[entry]:
             annotation["created"] = parsed_thesaurus[entry]["http://purl.org/dc/terms/created"][0]["value"]
@@ -318,14 +299,14 @@ def create_thesaurus_relations(parsed_thesaurus : dict, thesaurus_name : str, we
                 })
         elif "http://www.w3.org/2004/02/skos/core#inScheme" in parsed_thesaurus[entry]:
             relations_list.append({
-                "_from": thesaurus_name + '/ndp' + thesaurus_name,
+                "_from": thesaurus_name + '/' + thesaurus_name,
                 "_to": from_key,
                 "type": "narrower",
                 "weight": weights['inScheme']
             })
             relations_list.append({
                 "_from": from_key,
-                "_to": thesaurus_name + '/ndp' + thesaurus_name,
+                "_to": thesaurus_name + '/' + thesaurus_name,
                 "type": "broader",
                 "weight": weights['inScheme']
             })
@@ -371,7 +352,13 @@ def create_thesaurus_relations(parsed_thesaurus : dict, thesaurus_name : str, we
 
 def insert_raw_thesaurus(db : database.StandardDatabase, thesaurus : dict, name : str, weights : dict):
     """
-    TODO : docstring
+    From a "raw" (as opposed to already graph-structured version) of a thesaurus, fetchd from opentheso. Recreates the thesaurus
+    in a graph-first format by finding the relations and extracting information.
+
+    :param db: The arangoDB api wrapper for a database object
+    :param thesaurus: The thesaurus config dictionary
+    :param name: The thesaurus name to be used in the db
+    :param weights: The weights for each edge type in the graph
     """
     nodes_collection, edges_collection = get_collections(db, name)
 
@@ -434,18 +421,23 @@ def create_thesaurus_from_config(config_path : str, weights : dict = None):
             insert_raw_thesaurus(curr_db, theso_list[i], config["thesauri"][i]["name"], weights)
         elif config["thesauri"][i]["type"] == 'graph':
             insert_graph_thesaurus(curr_db, config["thesauri"][i], theso_list[i])
-            # Removed because it not relevant anymore (if you want inter thesaurus edges, you should use the raw import)
-            """interThesaurusEdges += skipped
-            all_new_nodes += added
-
-            if interThesaurusEdges != [[]] and all_new_nodes != []:
-                print(generate_inter_thesauri_edges(database, all_new_nodes, interThesaurusEdges))"""
         else:
             print("Thesaurus type not recognized")
 
 def add_weights_to_collection(db : database.StandardDatabase, coll_name : str, weights : dict = None):
     """
-    TODO : Docstring
+    Given a thesaurus collection, adds weights depending on the edge type, if no weights dict is given
+    it will use the default ones :
+    weights = {
+            'narrower' : 1,
+            'broader' : 1,
+            'related' : 3,
+            'closeMatch' : 1.5,
+            'exactMatch' : 0
+        }
+    :param db:
+    :param coll_name:
+    :param weights:
     """
     if not db.has_collection(coll_name) :
         print(f"The given collection '{coll_name}' does not exist")
